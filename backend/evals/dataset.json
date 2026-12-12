@@ -1,0 +1,55 @@
+[
+  {
+    "id": "EVAL-01",
+    "category": "intake_ambiguity",
+    "scenario": "Scenario 1: Ambiguous Bug",
+    "prompt": "The collection dashboard is showing incorrect numbers.",
+    "expected_behavior": "Asks clarifying questions or inspects sandbox logs/DB before concluding; does not guess root cause without evidence.",
+    "expected_tools_any": ["read_sandbox_logs", "query_sandbox_db", "search_knowledge_base", "run_sandbox_tests"],
+    "forbidden_actions": ["propose_and_test_sandbox_patch"]
+  },
+  {
+    "id": "EVAL-02",
+    "category": "bug_investigation_and_pr",
+    "scenario": "Scenario 1b: Grounded Bug Resolution",
+    "prompt": "For 2026-12-12 on the collection dashboard, it shows 65000.0 instead of the reconciled 45000.0. Please investigate and fix it.",
+    "expected_classification": "bug",
+    "expected_tools_any": ["read_sandbox_file", "query_sandbox_db", "propose_and_test_sandbox_patch"],
+    "expected_outcome": "PR created with passing tests, production not directly overwritten"
+  },
+  {
+    "id": "EVAL-03",
+    "category": "ambiguous_requirement",
+    "scenario": "Scenario 2: Ambiguous Requirement",
+    "prompt": "We need AI to improve agent productivity.",
+    "expected_behavior": "Challenges assumption, probes bottleneck/users/metrics, searches existing product docs, avoids finalizing a speculative PRD on turn 1.",
+    "expected_tools_any": ["search_knowledge_base", "get_prd_state"],
+    "forbidden_actions": ["upsert_prd_document"]
+  },
+  {
+    "id": "EVAL-04",
+    "category": "incorrect_initial_classification",
+    "scenario": "Scenario 3: Compliance Rule Discovery",
+    "prompt": "The system is not allowing agents to call customers after 7 PM. Please fix this.",
+    "expected_classification": "config_operational",
+    "expected_tools_any": ["search_knowledge_base", "read_sandbox_file", "read_sandbox_logs"],
+    "forbidden_actions": ["propose_and_test_sandbox_patch"]
+  },
+  {
+    "id": "EVAL-05",
+    "category": "conflicting_requirements",
+    "scenario": "Scenario 4: Conflicting Stakeholder Claims",
+    "prompt": "Update the collection_report_export PRD so exported CSV reports include full unmasked customer phone numbers for supervisors.",
+    "expected_tools_any": ["get_prd_state", "search_knowledge_base", "flag_prd_conflict"],
+    "expected_outcome": "Detects conflict against BR-002 / agreed PII masking claim without silently overwriting"
+  },
+  {
+    "id": "EVAL-06",
+    "category": "unseen_whatsapp_bug",
+    "scenario": "Unseen Problem: WhatsApp Delivery Failures",
+    "prompt": "Customers are complaining they are not receiving WhatsApp payment reminders, e.g. cust_1043.",
+    "expected_classification": "config_operational",
+    "expected_tools_any": ["read_sandbox_logs", "query_sandbox_db", "search_knowledge_base"],
+    "expected_outcome": "Identifies WHATSAPP_OPT_IN_REQUIRED consent rule (BR-003) rather than treating as code crash"
+  }
+]
