@@ -1,0 +1,11 @@
+{
+  "service_name": "fincollect-ops-dialer",
+  "calling_window_start_hour": 8,
+  "calling_window_end_hour": 19,
+  "timezone": "Asia/Kolkata",
+  "enforce_compliance_window": true,
+  "compliance_policy_ref": "BR-001 (RBI/TRAI Fair Practices Calling Window)",
+  "max_daily_call_attempts": 3,
+  "whatsapp_provider": "gupshup-v2",
+  "report_pii_masking": true
+}

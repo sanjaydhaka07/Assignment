@@ -1,0 +1,8 @@
+2026-12-12T11:15:02+05:30 INFO DialerService: Call completed agent=agent_07 customer=cust_1041 outcome=CONNECTED_PTP duration=245s
+2026-12-12T14:22:18+05:30 WARN DialerQueue: Slow query latency=1840ms agent=agent_07 query=get_dialer_queue rows=2
+2026-12-12T16:41:05+05:30 ERROR WhatsAppDispatcher: Message delivery skipped customer=cust_1043 template=payment_due_v2 reason=WHATSAPP_OPT_IN_REQUIRED
+2026-12-12T18:05:11+05:30 WARN PaymentGateway: Payment pay_903 loan=loan_203 amount=15000.0 marked REVERSED by bank webhook
+2026-12-12T18:10:44+05:30 WARN PaymentGateway: Payment pay_904 loan=loan_201 amount=5000.0 marked FAILED (UPI timeout)
+2026-12-12T19:14:00+05:30 INFO DialerGuard: Blocked outbound call agent=agent_07 customer=cust_1042 local_hour=19 reason=COMPLIANCE_WINDOW_19_00 policy=BR-001
+2026-12-12T20:00:05+05:30 WARN CollectionAggregator: Dashboard total (65000.0) diverges from reconciled settled ledger (45000.0) for date=2026-12-12
+2026-12-12T20:00:06+05:30 INFO ReportExporter: Daily summary exported with PII masking enabled (report_pii_masking=true)
