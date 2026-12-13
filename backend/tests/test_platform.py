@@ -228,3 +228,31 @@ def test_pr_stage_merge_and_requester_validation():
     finally:
         # Restore seeded bug for interactive demo replay
         sandbox_app_file.write_text(original_app_code, encoding="utf-8")
+
+
+def test_delete_conversation_cascades_cleanly():
+    client = TestClient(app)
+    conv_res = client.post(
+        "/api/conversations",
+        json={"title": "Disposable Thread", "user_name": "ops_ravi", "role": "reporter"},
+    )
+    conv_id = conv_res.json()["id"]
+    execute_tool(
+        "create_or_update_ticket",
+        {
+            "title": "Temp ticket",
+            "description": "Temp desc",
+            "issue_type": "bug",
+            "status": "investigating",
+        },
+        conversation_id=conv_id,
+        actor="ops_ravi",
+        actor_role="reporter",
+    )
+
+    del_res = client.delete(f"/api/conversations/{conv_id}?user_name=ops_ravi&role=reporter")
+    assert del_res.status_code == 200
+    assert del_res.json()["deleted"] is True
+
+    get_res = client.get(f"/api/conversations/{conv_id}")
+    assert get_res.status_code == 404

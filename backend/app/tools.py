@@ -491,6 +491,46 @@ def execute_tool(
 
             conn = get_db()
             try:
+                resolved_ticket_id: Optional[str] = None
+                if ticket_id:
+                    row = conn.execute("SELECT id FROM tickets WHERE id = ?", (ticket_id,)).fetchone()
+                    if row:
+                        resolved_ticket_id = row["id"]
+                if not resolved_ticket_id:
+                    conv_tkt = conn.execute(
+                        "SELECT id FROM tickets WHERE conversation_id = ? ORDER BY created_at DESC LIMIT 1",
+                        (conversation_id,),
+                    ).fetchone()
+                    if conv_tkt:
+                        resolved_ticket_id = conv_tkt["id"]
+
+                if test_passed and not resolved_ticket_id:
+                    resolved_ticket_id = f"TKT-{uuid.uuid4().hex[:6].upper()}"
+                    conn.execute(
+                        """
+                        INSERT INTO tickets
+                        (id, conversation_id, title, description, issue_type, status, priority, assignee_role,
+                         investigation_summary, root_cause, created_by, created_at, updated_at)
+                        VALUES (?, ?, ?, ?, 'bug', 'pr_pending_review', 'high', 'engineer', ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            resolved_ticket_id,
+                            conversation_id,
+                            arguments["pr_title"],
+                            arguments["pr_summary"],
+                            f"Verified via {pr_id} on branch {arguments['branch_name']}.",
+                            arguments["pr_summary"],
+                            actor,
+                            now,
+                            now,
+                        ),
+                    )
+                elif test_passed and resolved_ticket_id:
+                    conn.execute(
+                        "UPDATE tickets SET status = 'pr_pending_review', assignee_role = 'engineer', updated_at = ? WHERE id = ?",
+                        (now, resolved_ticket_id),
+                    )
+
                 conn.execute(
                     """
                     INSERT INTO pull_requests
@@ -500,7 +540,7 @@ def execute_tool(
                     """,
                     (
                         pr_id,
-                        ticket_id,
+                        resolved_ticket_id,
                         conversation_id,
                         arguments["branch_name"],
                         arguments["pr_title"],
@@ -515,12 +555,8 @@ def execute_tool(
                         now,
                     ),
                 )
-                if test_passed and ticket_id:
-                    conn.execute(
-                        "UPDATE tickets SET status = 'pr_pending_review', assignee_role = 'engineer', updated_at = ? WHERE id = ?",
-                        (now, ticket_id),
-                    )
                 conn.commit()
+                ticket_id = resolved_ticket_id
             finally:
                 conn.close()
 
@@ -532,6 +568,7 @@ def execute_tool(
                 )
                 return {
                     "pr_id": pr_id,
+                    "ticket_id": ticket_id,
                     "status": "pending_review",
                     "test_passed": True,
                     "diff": diff_text,

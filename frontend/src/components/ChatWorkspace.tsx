@@ -7,6 +7,7 @@ import {
   Plus,
   Send,
   Sparkles,
+  Trash2,
   User,
   Wrench,
 } from 'lucide-react';
@@ -20,6 +21,7 @@ interface Props {
   userName: string;
   sending: boolean;
   onSelectConv: (id: string) => void;
+  onDeleteConv: (id: string) => Promise<void>;
   onNewConv: () => void;
   onSendMessage: (text: string) => Promise<void>;
 }
@@ -63,6 +65,7 @@ export function ChatWorkspace({
   userName,
   sending,
   onSelectConv,
+  onDeleteConv,
   onNewConv,
   onSendMessage,
 }: Props) {
@@ -107,11 +110,11 @@ export function ChatWorkspace({
           {conversations.map((c) => {
             const isActive = activeConv?.id === c.id;
             return (
-              <li key={c.id}>
+              <li key={c.id} className="group relative flex items-center">
                 <button
                   type="button"
                   onClick={() => onSelectConv(c.id)}
-                  className={`w-full text-left px-3 py-2 rounded-lg border transition cursor-pointer ${
+                  className={`w-full text-left pl-3 pr-8 py-2 rounded-lg border transition cursor-pointer ${
                     isActive
                       ? 'bg-slate-800/90 border-sky-500/40 text-slate-100'
                       : 'bg-transparent border-transparent hover:bg-slate-800/50 text-slate-300'
@@ -128,6 +131,18 @@ export function ChatWorkspace({
                     </span>
                     <span className="text-slate-500">{c.workflow_stage}</span>
                   </div>
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Delete thread ${c.title}`}
+                  title="Delete thread"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onDeleteConv(c.id);
+                  }}
+                  className="absolute right-1.5 top-2 p-1 rounded text-slate-500 hover:text-rose-400 hover:bg-slate-900/80 opacity-60 group-hover:opacity-100 focus-visible:opacity-100 transition cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>
               </li>
             );

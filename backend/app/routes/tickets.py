@@ -156,6 +156,7 @@ def approve_pull_request(pr_id: str, req: PRReviewRequest):
 
     now = utc_now()
     conn = get_db()
+    linked_ticket_id = pr["ticket_id"]
     try:
         conn.execute(
             """
@@ -165,22 +166,47 @@ def approve_pull_request(pr_id: str, req: PRReviewRequest):
             """,
             (req.reviewer_name, req.comment, test_output, now, pr_id),
         )
-        if pr["ticket_id"]:
-            conn.execute(
+        updated_rows = 0
+        if linked_ticket_id:
+            cur = conn.execute(
                 "UPDATE tickets SET status = 'resolved_pending_validation', assignee_role = 'reporter', updated_at = ? WHERE id = ?",
-                (now, pr["ticket_id"]),
+                (now, linked_ticket_id),
             )
+            updated_rows = cur.rowcount
+        if updated_rows == 0:
+            import uuid
+
+            linked_ticket_id = f"TKT-{uuid.uuid4().hex[:6].upper()}"
+            conn.execute(
+                """
+                INSERT INTO tickets
+                (id, conversation_id, title, description, issue_type, status, priority, assignee_role,
+                 investigation_summary, root_cause, created_by, created_at, updated_at)
+                VALUES (?, ?, ?, ?, 'bug', 'resolved_pending_validation', 'high', 'reporter', ?, ?, ?, ?, ?)
+                """,
+                (
+                    linked_ticket_id,
+                    pr["conversation_id"],
+                    pr["title"],
+                    pr["summary"],
+                    f"Merged {pr_id} on branch {pr['branch_name']}.",
+                    pr["summary"],
+                    req.reviewer_name,
+                    now,
+                    now,
+                ),
+            )
+            conn.execute("UPDATE pull_requests SET ticket_id = ? WHERE id = ?", (linked_ticket_id, pr_id))
         conn.commit()
     finally:
         conn.close()
 
-    if pr["ticket_id"]:
-        resolve_follow_ups_for(ticket_id=pr["ticket_id"])
-        create_follow_up(
-            target_role="reporter",
-            message=f"PR {pr_id} merged! Please validate whether ticket {pr['ticket_id']} is resolved.",
-            ticket_id=pr["ticket_id"],
-        )
+    resolve_follow_ups_for(ticket_id=linked_ticket_id)
+    create_follow_up(
+        target_role="reporter",
+        message=f"PR {pr_id} merged! Please validate whether ticket {linked_ticket_id} is resolved.",
+        ticket_id=linked_ticket_id,
+    )
 
     # Continuous learning: store resolved bug pattern in Knowledge Base
     add_knowledge_entry(

@@ -134,8 +134,18 @@ def submit_ai_feedback(req: FeedbackRequest):
 
 @router.post("/sandbox/reset")
 def reset_sandbox(user_name: str = "admin", role: str = "admin"):
-    """Re-initialize sandbox.db and verify seeded sandbox_app state for clean demo replays."""
+    """Re-initialize sandbox.db and restore seeded sandbox_app bug/config for clean demo replays."""
     require_permission(role, "compliance:override")
+
+    app_file = SANDBOX_DIR / "app.py"
+    if app_file.exists():
+        content = app_file.read_text(encoding="utf-8")
+        content = content.replace(
+            "WHERE p.payment_date = ? AND p.status = 'SETTLED'",
+            "WHERE p.payment_date = ?",
+        )
+        app_file.write_text(content, encoding="utf-8")
+
     proc = subprocess.run(
         [sys.executable, str(SANDBOX_DIR / "init_sandbox_db.py")],
         cwd=str(ROOT_DIR),
@@ -151,4 +161,4 @@ def reset_sandbox(user_name: str = "admin", role: str = "admin"):
         action_type="sandbox_db_reset",
         detail={"output": proc.stdout.strip()},
     )
-    return {"reset": True, "output": proc.stdout.strip()}
+    return {"reset": True, "message": "Sandbox DB & app.py restored to baseline.", "output": proc.stdout.strip()}

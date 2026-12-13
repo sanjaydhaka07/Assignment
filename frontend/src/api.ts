@@ -42,6 +42,12 @@ export const api = {
 
   getConversation: (id: string) => request<ConversationDetail>(`/api/conversations/${id}`),
 
+  deleteConversation: (id: string, userName: string, role: Role) =>
+    request<{ deleted: boolean; id: string }>(
+      `/api/conversations/${id}?user_name=${encodeURIComponent(userName)}&role=${role}`,
+      { method: 'DELETE' }
+    ),
+
   sendMessage: (id: string, message: string, userName: string, role: Role) =>
     request<{
       conversation_id: string;

@@ -39,6 +39,8 @@ export default function App() {
   const [role, setRole] = useState<Role>('reporter');
   const [userName, setUserName] = useState<string>(ROLE_USERS.reporter);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
+  const [statusBanner, setStatusBanner] = useState<string | null>(null);
+  const [resetting, setResetting] = useState(false);
   const [health, setHealth] = useState<{ model: string; gemini_key_configured: boolean } | null>(null);
 
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
@@ -76,10 +78,16 @@ export default function App() {
       setObservability(obsRes);
       setEvalRuns(evRes.runs);
 
-      const targetId = selectedConvId || activeConv?.id || convRes.conversations[0]?.id;
+      const candidateId = selectedConvId || activeConv?.id;
+      const targetId =
+        candidateId && convRes.conversations.some((c) => c.id === candidateId)
+          ? candidateId
+          : convRes.conversations[0]?.id;
       if (targetId) {
         const detail = await api.getConversation(targetId);
         setActiveConv(detail);
+      } else {
+        setActiveConv(null);
       }
     } catch (err) {
       setErrorBanner(err instanceof Error ? err.message : 'Failed to reach backend');
@@ -105,6 +113,19 @@ export default function App() {
     setErrorBanner(null);
     const detail = await api.getConversation(id);
     setActiveConv(detail);
+  };
+
+  const handleDeleteConversation = async (id: string) => {
+    setErrorBanner(null);
+    try {
+      await api.deleteConversation(id, userName, role);
+      if (activeConv?.id === id) {
+        setActiveConv(null);
+      }
+      await refreshAll();
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : 'Failed to delete thread');
+    }
   };
 
   const handleSendMessage = async (text: string) => {
@@ -238,15 +259,26 @@ export default function App() {
             {role === 'admin' && (
               <button
                 type="button"
-                title="Reset Sandbox DB"
+                disabled={resetting}
+                title="Reset Sandbox DB & Code"
                 onClick={async () => {
-                  await api.resetSandbox(userName, role);
-                  await refreshAll();
+                  setErrorBanner(null);
+                  setStatusBanner(null);
+                  setResetting(true);
+                  try {
+                    await api.resetSandbox(userName, role);
+                    await refreshAll();
+                    setStatusBanner('Sandbox DB & app.py restored to baseline.');
+                  } catch (err) {
+                    setErrorBanner(err instanceof Error ? err.message : 'Reset failed');
+                  } finally {
+                    setResetting(false);
+                  }
                 }}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700 cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700 cursor-pointer disabled:opacity-50"
               >
-                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                Reset
+                <RotateCcw className={`w-3.5 h-3.5 ${resetting ? 'animate-spin' : ''}`} aria-hidden="true" />
+                {resetting ? 'Resetting…' : 'Reset'}
               </button>
             )}
           </div>
@@ -254,6 +286,21 @@ export default function App() {
       </header>
 
       <main className="flex-1 max-w-7xl w-full mx-auto p-4 lg:p-6 space-y-4">
+        {statusBanner && (
+          <div
+            role="status"
+            className="p-3 rounded-lg bg-emerald-950/60 border border-emerald-500/40 text-xs text-emerald-200 flex items-center justify-between"
+          >
+            <span>{statusBanner}</span>
+            <button
+              type="button"
+              onClick={() => setStatusBanner(null)}
+              className="text-emerald-300 underline cursor-pointer"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
         {errorBanner && (
           <div
             role="alert"
@@ -278,6 +325,7 @@ export default function App() {
             userName={userName}
             sending={sending}
             onSelectConv={handleSelectConversation}
+            onDeleteConv={handleDeleteConversation}
             onNewConv={handleNewConversation}
             onSendMessage={handleSendMessage}
           />

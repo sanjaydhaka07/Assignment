@@ -11,6 +11,7 @@ from ..db import get_db, utc_now
 from ..followup import record_audit_log
 from ..models import CreateConversationRequest, SendMessageRequest
 from ..rbac import require_permission
+from ..tools import PATCH_STORE_DIR
 
 router = APIRouter(prefix="/api/conversations", tags=["conversations"])
 
@@ -127,3 +128,57 @@ def send_message(conversation_id: str, req: SendMessageRequest):
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Agent execution error: {exc}") from exc
+
+
+@router.delete("/{conversation_id}")
+def delete_conversation(conversation_id: str, user_name: str = "ops_user", role: str = "reporter"):
+    require_permission(role, "chat:create")
+    conn = get_db()
+    pr_ids: list[str] = []
+    try:
+        conv = conn.execute("SELECT id FROM conversations WHERE id = ?", (conversation_id,)).fetchone()
+        if not conv:
+            raise HTTPException(status_code=404, detail="Conversation not found")
+
+        prd_ids = [
+            r["id"]
+            for r in conn.execute("SELECT id FROM prds WHERE conversation_id = ?", (conversation_id,)).fetchall()
+        ]
+        ticket_ids = [
+            r["id"]
+            for r in conn.execute("SELECT id FROM tickets WHERE conversation_id = ?", (conversation_id,)).fetchall()
+        ]
+        pr_ids = [
+            r["id"]
+            for r in conn.execute("SELECT id FROM pull_requests WHERE conversation_id = ?", (conversation_id,)).fetchall()
+        ]
+
+        for pid in prd_ids:
+            conn.execute("DELETE FROM follow_ups WHERE prd_id = ?", (pid,))
+            conn.execute("DELETE FROM prd_conflicts WHERE prd_id = ?", (pid,))
+            conn.execute("DELETE FROM prd_claims WHERE prd_id = ?", (pid,))
+        for tid in ticket_ids:
+            conn.execute("DELETE FROM follow_ups WHERE ticket_id = ?", (tid,))
+
+        conn.execute("DELETE FROM pull_requests WHERE conversation_id = ?", (conversation_id,))
+        conn.execute("DELETE FROM prds WHERE conversation_id = ?", (conversation_id,))
+        conn.execute("DELETE FROM tickets WHERE conversation_id = ?", (conversation_id,))
+        conn.execute("DELETE FROM classification_history WHERE conversation_id = ?", (conversation_id,))
+        conn.execute("DELETE FROM audit_logs WHERE conversation_id = ?", (conversation_id,))
+        conn.execute("DELETE FROM conversations WHERE id = ?", (conversation_id,))
+        conn.commit()
+    finally:
+        conn.close()
+
+    for pr_id in pr_ids:
+        patch_file = PATCH_STORE_DIR / f"{pr_id}.json"
+        if patch_file.exists():
+            patch_file.unlink()
+
+    record_audit_log(
+        actor=user_name,
+        actor_role=role,
+        action_type="conversation_deleted",
+        detail={"deleted_conversation_id": conversation_id},
+    )
+    return {"deleted": True, "id": conversation_id}
