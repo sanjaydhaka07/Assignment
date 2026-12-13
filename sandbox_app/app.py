@@ -42,7 +42,7 @@ def get_collection_summary(payment_date: str, branch: Optional[str] = None) -> d
                 COALESCE(SUM(p.amount), 0.0) AS total_collected
             FROM payments p
             JOIN loans l ON l.id = p.loan_id
-            WHERE p.payment_date = ?
+            WHERE p.payment_date = ? AND p.status = 'SETTLED'
         """
         params: list[Any] = [payment_date]
         if branch:

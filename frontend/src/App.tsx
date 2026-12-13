@@ -133,47 +133,112 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
-      <header className="border-b border-slate-800 bg-slate-900/90 backdrop-blur px-4 lg:px-6 py-3">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+      <header className="border-b border-slate-800/80 bg-slate-900/80 backdrop-blur px-4 lg:px-6 py-2.5">
+        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-400">
-              <Bot className="w-5 h-5" aria-hidden="true" />
+            <div className="p-1.5 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-400">
+              <Bot className="w-4 h-4" aria-hidden="true" />
             </div>
-            <div>
-              <h1 className="text-base font-bold tracking-tight text-slate-100">
-                FinCollect Autonomous Product &amp; Engineering Agent
+            <div className="flex items-center gap-2.5">
+              <h1 className="text-sm font-semibold tracking-tight text-slate-100">
+                FinCollect AI
               </h1>
-              <div className="flex items-center gap-2 text-xs text-slate-400">
-                <span>Model: {health?.model || 'gemini-4-hydrogen'}</span>
-                <span>·</span>
-                <span className={health?.gemini_key_configured ? 'text-emerald-400' : 'text-amber-400'}>
-                  {health?.gemini_key_configured ? 'Gemini API Ready' : 'Set GEMINI_API_KEY in .env'}
-                </span>
-              </div>
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-800/90 border border-slate-700/80 text-[11px] text-slate-300">
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    health?.gemini_key_configured ? 'bg-emerald-400' : 'bg-amber-400'
+                  }`}
+                />
+                {health?.model || 'gemini-3.5-flash-lite'}
+              </span>
             </div>
           </div>
 
-          {/* RBAC Role Switcher */}
-          <div className="flex flex-wrap items-center gap-2">
-            <label htmlFor="rbac-role" className="text-xs text-slate-400 inline-flex items-center gap-1">
-              <ShieldCheck className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
-              Active Role:
-            </label>
-            <select
-              id="rbac-role"
-              value={role}
-              onChange={(e) => handleRoleChange(e.target.value as Role)}
-              className="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-slate-100"
+          {/* Navigation Tabs */}
+          <nav aria-label="Primary" className="flex flex-wrap items-center gap-1 bg-slate-950/70 p-1 rounded-lg border border-slate-800/80">
+            <button
+              type="button"
+              onClick={() => setTab('chat')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition cursor-pointer ${
+                tab === 'chat' ? 'bg-sky-500 text-slate-950' : 'text-slate-300 hover:text-white hover:bg-slate-800/70'
+              }`}
             >
-              <option value="reporter">Reporter (Ops — ops_ravi)</option>
-              <option value="stakeholder">Stakeholder (PM — pm_ananya)</option>
-              <option value="engineer">Engineer (eng_vikram)</option>
-              <option value="admin">Admin (Compliance — admin_meera)</option>
-            </select>
+              <Bot className="w-3.5 h-3.5" aria-hidden="true" />
+              Chat
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setTab('engineering')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition cursor-pointer ${
+                tab === 'engineering'
+                  ? 'bg-sky-500 text-slate-950'
+                  : 'text-slate-300 hover:text-white hover:bg-slate-800/70'
+              }`}
+            >
+              <GitPullRequest className="w-3.5 h-3.5" aria-hidden="true" />
+              Engineering
+              {pendingPRCount > 0 && (
+                <span className="px-1.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-bold">
+                  {pendingPRCount}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setTab('product')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition cursor-pointer ${
+                tab === 'product' ? 'bg-sky-500 text-slate-950' : 'text-slate-300 hover:text-white hover:bg-slate-800/70'
+              }`}
+            >
+              <FileText className="w-3.5 h-3.5" aria-hidden="true" />
+              PRDs
+              {openConflictCount > 0 && (
+                <span className="px-1.5 rounded-full bg-rose-500 text-white text-[10px] font-bold">
+                  {openConflictCount}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setTab('observability')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition cursor-pointer ${
+                tab === 'observability'
+                  ? 'bg-sky-500 text-slate-950'
+                  : 'text-slate-300 hover:text-white hover:bg-slate-800/70'
+              }`}
+            >
+              <Activity className="w-3.5 h-3.5" aria-hidden="true" />
+              Evals &amp; Audit
+            </button>
+          </nav>
+
+          {/* RBAC Role Switcher */}
+          <div className="flex items-center gap-2">
+            <label htmlFor="rbac-role" className="sr-only">
+              Active Role
+            </label>
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800">
+              <ShieldCheck className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
+              <select
+                id="rbac-role"
+                value={role}
+                onChange={(e) => handleRoleChange(e.target.value as Role)}
+                className="bg-transparent text-xs text-slate-100 focus:outline-none cursor-pointer"
+              >
+                <option value="reporter" className="bg-slate-900">Reporter (ops_ravi)</option>
+                <option value="stakeholder" className="bg-slate-900">Stakeholder (pm_ananya)</option>
+                <option value="engineer" className="bg-slate-900">Engineer (eng_vikram)</option>
+                <option value="admin" className="bg-slate-900">Admin (admin_meera)</option>
+              </select>
+            </div>
 
             {role === 'admin' && (
               <button
                 type="button"
+                title="Reset Sandbox DB"
                 onClick={async () => {
                   await api.resetSandbox(userName, role);
                   await refreshAll();
@@ -181,72 +246,11 @@ export default function App() {
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700 cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                Reset Sandbox DB
+                Reset
               </button>
             )}
           </div>
         </div>
-
-        {/* Navigation Tabs */}
-        <nav aria-label="Primary" className="max-w-7xl mx-auto mt-3 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setTab('chat')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${
-              tab === 'chat' ? 'bg-sky-500 text-slate-950' : 'bg-slate-800/70 text-slate-300 hover:bg-slate-800'
-            }`}
-          >
-            <Bot className="w-3.5 h-3.5" aria-hidden="true" />
-            Agent Workspace
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setTab('engineering')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${
-              tab === 'engineering'
-                ? 'bg-sky-500 text-slate-950'
-                : 'bg-slate-800/70 text-slate-300 hover:bg-slate-800'
-            }`}
-          >
-            <GitPullRequest className="w-3.5 h-3.5" aria-hidden="true" />
-            Engineering &amp; PRs
-            {pendingPRCount > 0 && (
-              <span className="px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-950 text-[10px] font-bold">
-                {pendingPRCount}
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setTab('product')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${
-              tab === 'product' ? 'bg-sky-500 text-slate-950' : 'bg-slate-800/70 text-slate-300 hover:bg-slate-800'
-            }`}
-          >
-            <FileText className="w-3.5 h-3.5" aria-hidden="true" />
-            PRDs &amp; Conflicts
-            {openConflictCount > 0 && (
-              <span className="px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[10px] font-bold">
-                {openConflictCount}
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setTab('observability')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${
-              tab === 'observability'
-                ? 'bg-sky-500 text-slate-950'
-                : 'bg-slate-800/70 text-slate-300 hover:bg-slate-800'
-            }`}
-          >
-            <Activity className="w-3.5 h-3.5" aria-hidden="true" />
-            Evals, KB &amp; Audit
-          </button>
-        </nav>
       </header>
 
       <main className="flex-1 max-w-7xl w-full mx-auto p-4 lg:p-6 space-y-4">
