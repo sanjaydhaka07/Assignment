@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from fastapi import APIRouter, HTTPException
@@ -140,9 +141,12 @@ def reset_sandbox(user_name: str = "admin", role: str = "admin"):
     app_file = SANDBOX_DIR / "app.py"
     if app_file.exists():
         content = app_file.read_text(encoding="utf-8")
-        content = content.replace(
-            "WHERE p.payment_date = ? AND p.status = 'SETTLED'",
-            "WHERE p.payment_date = ?",
+        content = re.sub(
+            r"WHERE\s+p\.payment_date\s*=\s*\?.*?(?=\"\"\")",
+            "WHERE p.payment_date = ?\n        ",
+            content,
+            count=1,
+            flags=re.DOTALL,
         )
         app_file.write_text(content, encoding="utf-8")
 
