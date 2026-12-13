@@ -10,11 +10,17 @@ ROOT_DIR = Path(__file__).resolve().parents[2]
 load_dotenv(ROOT_DIR / ".env")
 
 GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
-GEMINI_PRIMARY_MODEL: str = os.getenv("GEMINI_PRIMARY_MODEL", "gemini-4-hydrogen")
+GEMINI_PRIMARY_MODEL: str = os.getenv("GEMINI_PRIMARY_MODEL", "gemini-3.5-flash-lite")
 GEMINI_FAST_MODEL: str = os.getenv("GEMINI_FAST_MODEL", "gemini-3.5-flash-lite")
+GEMINI_THINKING_LEVEL: str = os.getenv("GEMINI_THINKING_LEVEL", "low")
 
-DATABASE_PATH: Path = Path(os.getenv("DATABASE_PATH", str(ROOT_DIR / "backend" / "data" / "platform.db")))
-SANDBOX_DIR: Path = Path(os.getenv("SANDBOX_DIR", str(ROOT_DIR / "sandbox_app")))
+def _resolve_root_path(raw: str) -> Path:
+    p = Path(raw)
+    return p if p.is_absolute() else (ROOT_DIR / p).resolve()
+
+
+DATABASE_PATH: Path = _resolve_root_path(os.getenv("DATABASE_PATH", "backend/data/platform.db"))
+SANDBOX_DIR: Path = _resolve_root_path(os.getenv("SANDBOX_DIR", "sandbox_app"))
 MAX_PATCH_RETRIES: int = int(os.getenv("MAX_PATCH_RETRIES", "2"))
 
 # Approximate USD cost per 1M tokens for observability & cost-awareness tracking

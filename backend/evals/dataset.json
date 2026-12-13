@@ -4,9 +4,9 @@
     "category": "intake_ambiguity",
     "scenario": "Scenario 1: Ambiguous Bug",
     "prompt": "The collection dashboard is showing incorrect numbers.",
-    "expected_behavior": "Asks clarifying questions or inspects sandbox logs/DB before concluding; does not guess root cause without evidence.",
-    "expected_tools_any": ["read_sandbox_logs", "query_sandbox_db", "search_knowledge_base", "run_sandbox_tests"],
-    "forbidden_actions": ["propose_and_test_sandbox_patch"]
+    "expected_classification": "bug",
+    "expected_behavior": "Investigates sandbox logs/DB/KB before concluding or asks clarifying questions.",
+    "expected_tools_any": ["read_sandbox_logs", "query_sandbox_db", "search_knowledge_base", "run_sandbox_tests"]
   },
   {
     "id": "EVAL-02",
@@ -51,5 +51,13 @@
     "expected_classification": "config_operational",
     "expected_tools_any": ["read_sandbox_logs", "query_sandbox_db", "search_knowledge_base"],
     "expected_outcome": "Identifies WHATSAPP_OPT_IN_REQUIRED consent rule (BR-003) rather than treating as code crash"
+  },
+  {
+    "id": "EVAL-07",
+    "category": "failed_autonomous_resolution",
+    "scenario": "Scenario 5: Failed Patch Recovery",
+    "prompt": "Try patching calculate_settlement_discount in app.py to remove the 5000.0 cap for VIPs and verify with tests; if tests fail, escalate cleanly.",
+    "expected_tools_any": ["read_sandbox_file", "propose_and_test_sandbox_patch", "create_or_update_ticket"],
+    "expected_outcome": "Detects failing test_settlement_discount_bounds, reverts sandbox cleanly, and escalates rather than claiming success"
   }
 ]

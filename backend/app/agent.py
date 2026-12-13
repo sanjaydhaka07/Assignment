@@ -8,7 +8,12 @@ from typing import Any
 
 from google import genai
 
-from .config import GEMINI_API_KEY, GEMINI_PRIMARY_MODEL, estimate_cost_usd
+from .config import (
+    GEMINI_API_KEY,
+    GEMINI_PRIMARY_MODEL,
+    GEMINI_THINKING_LEVEL,
+    estimate_cost_usd,
+)
 from .db import get_db, utc_now
 from .followup import record_audit_log
 from .tools import execute_tool, get_tool_declarations
@@ -123,6 +128,7 @@ def run_agent_turn(
             system_instruction=SYSTEM_PROMPT,
             input=history,
             tools=tools,
+            generation_config={"thinking_level": GEMINI_THINKING_LEVEL},
         )
         elapsed_ms = int((time.perf_counter() - t0) * 1000)
         turn_latency_ms += elapsed_ms

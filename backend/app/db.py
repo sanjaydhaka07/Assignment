@@ -259,6 +259,54 @@ def init_db() -> None:
                 """,
                 (doc_id, doc_type, title, content, tags, source, now),
             )
+
+        # Seed baseline approved PRD + agreed claims so Scenario 4 (contradictory requirements)
+        # has an active agreed requirement ledger out of the box.
+        conn.execute(
+            """
+            INSERT OR IGNORE INTO conversations
+            (id, title, created_by, role, status, current_classification, classification_confidence,
+             classification_reason, workflow_stage, steps_json, ui_messages_json, created_at, updated_at)
+            VALUES ('CONV-SEED-PRD1', 'Automated Collection Report Export (v1)', 'pm_ananya', 'stakeholder',
+                    'completed', 'new_feature', 0.95, 'Approved historical PRD baseline.', 'completed',
+                    '[]', '[]', ?, ?)
+            """,
+            (now, now),
+        )
+        conn.execute(
+            """
+            INSERT OR IGNORE INTO prds
+            (id, conversation_id, feature_key, title, version, status, problem_statement, affected_users,
+             proposed_solution, alternatives_json, edge_cases_json, acceptance_criteria_json,
+             success_metrics_json, approved_by, approved_at, created_at, updated_at)
+            VALUES (
+                'PRD-BASE-001', 'CONV-SEED-PRD1', 'collection_report_export',
+                'Automated Collection Report Export', 1, 'approved',
+                'Operations and Finance teams manually aggregate daily settled collections in spreadsheets.',
+                'Ops Leads and Finance Analysts',
+                'Provide a role-gated CSV export of settled daily collections with PII phone masking enforced per BR-002.',
+                '["Read-only dashboard table", "Scheduled email PDF summary"]',
+                '["Zero settled payments on holiday", "Timezone cutoff at 00:00 IST"]',
+                '["Export completes in <3s", "Customer phone numbers masked as ******1041", "Restricted to Ops Leads and Finance"]',
+                '["Reduce manual reconciliation prep time by 80%", "Zero unmasked PII exports"]',
+                'pm_ananya', ?, ?, ?
+            )
+            """,
+            (now, now, now),
+        )
+        existing_claims = conn.execute(
+            "SELECT COUNT(*) AS cnt FROM prd_claims WHERE prd_id = 'PRD-BASE-001'"
+        ).fetchone()["cnt"]
+        if existing_claims == 0:
+            conn.execute(
+                """
+                INSERT INTO prd_claims (prd_id, topic, claim_text, author, author_role, status, created_at)
+                VALUES
+                ('PRD-BASE-001', 'pii_masking', 'All exported CSV collection reports must mask customer phone numbers (e.g., ******1041) per BR-002.', 'pm_ananya', 'stakeholder', 'agreed', ?),
+                ('PRD-BASE-001', 'export_access', 'Bulk CSV export is restricted to Ops Leads and Finance roles.', 'admin_meera', 'admin', 'agreed', ?)
+                """,
+                (now, now),
+            )
         conn.commit()
     finally:
         conn.close()

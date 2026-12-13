@@ -12,6 +12,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import type { ConversationDetail, ConversationSummary, Role } from '../types';
+import { MarkdownMessage } from './MarkdownMessage';
 
 interface Props {
   conversations: ConversationSummary[];
@@ -252,7 +253,11 @@ export function ChatWorkspace({
                   )}
                 </div>
 
-                <div className="whitespace-pre-wrap">{msg.text}</div>
+                {msg.sender === 'assistant' ? (
+                  <MarkdownMessage content={msg.text} />
+                ) : (
+                  <div className="whitespace-pre-wrap">{msg.text}</div>
+                )}
 
                 {/* Expandable Tool Investigation Trace */}
                 {msg.tool_traces && msg.tool_traces.length > 0 && (

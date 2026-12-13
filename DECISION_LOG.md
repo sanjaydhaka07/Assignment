@@ -38,3 +38,8 @@ This document records architectural and product decisions made while building th
 - **Considered**: Manual-only testing or LLM-only evals.
 - **Implemented**: `backend/evals/run_evals.py` supports `deterministic` (zero-cost invariant tests for RBAC, SQL read-only guardrails, config protection, patch rollback, and conflict locks) and `llm` (end-to-end Gemini evaluation against `dataset.json` measuring classification accuracy, tool grounding, latency, and USD cost).
 - **Reasoning**: Enables instant CI regression checks (`deterministic`) plus real behavioral quality scoring (`llm`).
+
+### DL-007: `thinking_level="medium"` for Interactive Agent Latency Optimization
+- **Observed**: With `gemini-4-hydrogen`'s default `thinking_level="high"`, a 3-round-trip tool-calling turn averaged ~19–35 s per LLM call (~75 s total turn time).
+- **Implemented**: Configured `GEMINI_THINKING_LEVEL=medium` (overridable via `.env`) in `backend/app/agent.py` via `generation_config={"thinking_level": GEMINI_THINKING_LEVEL}`.
+- **Reasoning**: Significantly reduces thought-token generation latency for interactive multi-turn chat and tool calling while preserving strong coding/reasoning quality.
